@@ -308,6 +308,18 @@ This technique is documented in **real** intrusions. Rather than a hypothetical 
 
 *Exercise: pick one documented actor above, read its ATT&CK page, and map how this module's tool would surface that activity in an investigation.*
 
+
+### Detection validation (author -> validate -> tune -> map)
+A detection is only trustworthy once you have *proven it fires*. Practise the full detection-engineering lifecycle, not just authoring:
+1. **Author** the rule (from the signatures/rules earlier in this module).
+2. **Validate it fires** -- scan the benign EICAR artifact with your rule and confirm a single named match:
+   ```bash
+   yara your_rule.yar exercise/eicar_sample.txt
+   ```
+3. **Tune for false positives** -- run the same rule against a known-good file (e.g. a stock system binary) and confirm it does *not* match; note one condition you would tighten.
+4. **Validate against real technique telemetry** -- execute the [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) atomic test for the technique mapped in this module's MITRE table above, in an isolated VM, and confirm the rule fires on the generated artifact.
+5. **Map coverage** -- add that technique to an [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/) layer so you track what you can and cannot yet detect (detection-as-code).
+
 ## Sources
 Claim → source mapping (all URLs are official tool docs, MITRE ATT&CK, SANS, or recognized project docs):
 
