@@ -71,6 +71,16 @@ The attacker's goal is to increase the cost and uncertainty of analysis, making 
 ## Answer key
 The E01 stores MD5/SHA1 (and optional SHA-256) computed at acquisition; `ewfverify` recomputes and compares them. A single changed byte changes the hash, proving the image was altered after acquisition.
 
+
+**Self-check (gold answer)**
+- A correct acquisition reproduces sha256 `8bb250b4e9fe11e800fda0d3b37fb31dc1e38c4b0b94d03f0c9d87d2648f7e02` for `exercise/evidence.dd`;
+- carving the image recovers the deleted `DELETED.TXT` (`recover-me benign secret LAB_BENIGN_MARKER_v1`).
+
+**Hints (staged -- reveal one at a time)**
+1. _Nudge:_ Hash the source and the image; a matching digest is your integrity proof.
+2. _Technique:_ [libewf ewfverify](https://github.com/libyal/libewf/wiki)
+3. _Solution:_ `sha256sum exercise/evidence.dd`; image with `ewfacquire`/`dc3dd hash=sha256` and confirm `ewfverify` reports no mismatch.
+
 ## MITRE ATT&CK & DFIR phase
 - **T1070 (Indicator Removal)** — Imaging preserves slack/unallocated evidence adversaries try to delete. Sub-technique **T1070.004 (File Deletion)** is directly countered by forensic imaging of unallocated space.
 - **T1485 (Data Destruction)** — Acquisition captures remnants before/after destructive actions.

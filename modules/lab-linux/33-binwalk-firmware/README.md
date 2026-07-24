@@ -158,6 +158,16 @@ sha256sum firmware.bin
 ```
 Expected: binwalk lists at least a `gzip compressed data` entry and a `JPEG image data` entry; the extracted gzip decompresses to the training string; foremost's `audit.txt` records the carved JPEG. The `file` output identifying a JFIF-standard JPEG relies on libmagic; the JPEG magic bytes (`ff d8 ff`) and JFIF marker are the recognized signature (see the foremost config rules and Kali Tools page, https://www.kali.org/tools/foremost/).
 
+
+**Self-check (gold answer)**
+- Carving `exercise/firmware.dd` recovers a FAT16 volume with `NOTE.TXT`, an embedded PNG (`PIC.PNG`),
+- and a *deleted* `DELETED.TXT` containing `recover-me benign secret LAB_BENIGN_MARKER_v1`.
+
+**Hints (staged -- reveal one at a time)**
+1. _Nudge:_ Start with a signature scan before extraction to see the embedded filesystem + image offsets.
+2. _Technique:_ [binwalk extraction docs](https://github.com/ReFirmLabs/binwalk/wiki/Usage)
+3. _Solution:_ `binwalk exercise/firmware.dd` then `binwalk -e exercise/firmware.dd`; inspect `_firmware.dd.extracted/`.
+
 ## MITRE ATT&CK & DFIR phase
 - T1027 — Obfuscated Files or Information (appended/compressed embedded payloads): https://attack.mitre.org/techniques/T1027/
 - T1027.009 — Embedded Payloads (payload hidden inside a benign carrier file): https://attack.mitre.org/techniques/T1027/009/

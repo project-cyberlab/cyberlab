@@ -101,6 +101,16 @@ After initial foothold (e.g., via phishing or unpatched service), an attacker en
 - **Crack command:** `hashcat -m 13100 hashes.txt /usr/share/wordlists/rockyou.txt --show`
 - **Expected hash example:** `$krb5tgs$23$*svc_sql$lab.local$lab.local/svc_sql*$...`
 
+
+**Self-check (gold answer)**
+- The shipped `exercise/Security_sample.evtx` is an EVTX magic stub; on a real DC log the gold
+- answer is the AD-attack events: logon `4624`, Kerberos `4768`/`4769`, and object-access `4662`.
+
+**Hints (staged -- reveal one at a time)**
+1. _Nudge:_ AD attack paths surface in the Security log's authentication + object-access events.
+2. _Technique:_ [Sigma AD rules](https://github.com/SigmaHQ/sigma/tree/master/rules/windows)
+3. _Solution:_ On the DC: `wevtutil epl Security Security_sample.evtx`, then hunt EIDs 4624/4768/4769/4662 with Chainsaw+Sigma.
+
 ## MITRE ATT&CK & DFIR phase
 - **T1558.003** – *Kerberoasting* – Credential Access (request SPN TGS tickets for offline cracking) [9]
 - **T1558.004** – *AS-REP Roasting* – Credential Access (accounts without Kerberos pre-authentication) [9]

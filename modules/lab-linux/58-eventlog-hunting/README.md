@@ -54,6 +54,16 @@ Attackers clear logs (`wevtutil cl`), use living-off-the-land binaries, and obfu
 ## Answer key
 Hayabusa ranks detections by severity using Sigma rules; the highest hit corresponds to the injected suspicious activity (e.g., T1059.001 PowerShell). Chainsaw's Sigma hunt confirms the same event via a different engine.
 
+
+**Self-check (gold answer)**
+- `file exercise/Security_sample.evtx` confirms the `ElfFile\x00` EVTX magic (a stub).
+- Regenerate a full Security.evtx on the built VM, then hunt logon/persistence events.
+
+**Hints (staged -- reveal one at a time)**
+1. _Nudge:_ The shipped file is a magic-only stub; the real hunt runs against a VM-generated log.
+2. _Technique:_ [Chainsaw + Sigma hunting](https://github.com/WithSecureLabs/chainsaw)
+3. _Solution:_ On the VM: `wevtutil epl Security Security_sample.evtx`, then `chainsaw hunt Security_sample.evtx -s sigma/ --mapping mapping.yml`.
+
 ## MITRE ATT&CK & DFIR phase
 - **T1059.001** — PowerShell — script-block logging (Event ID 4104) surfaces malicious PowerShell [MITRE ATT&CK T1059.001]
 - **T1543.003** — Windows Service — service install (Event ID 7045) is a common persistence signal [MITRE ATT&CK T1543.003]

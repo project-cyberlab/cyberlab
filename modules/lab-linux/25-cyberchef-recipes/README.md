@@ -115,6 +115,16 @@ cyberchef --recipe "From Base64" --input encoded_payload.ps1.txt \
 ```
 Expected findings: `/tmp/decoded.txt` contains a defanged download command referencing a benign lab URL (e.g. `hxxp://lab.invalid/stage2.txt`); the printed sha256 of the decoded plaintext is stable across runs. `base64dump.py -s 1 -d encoded_payload.ps1.txt | head -c 3 | xxd` confirms the `1f 8b 08` gzip header (after the appropriate layer for this sample).
 
+
+**Self-check (gold answer)**
+- Single-byte XOR (key `0xAA`) of `exercise/encoded_payload.bin` recovers the plaintext:
+- `benign lab payload: http://benign.lab.local/beacon user=analyst@lab.local LAB_BENIGN_MARKER_v1`
+
+**Hints (staged -- reveal one at a time)**
+1. _Nudge:_ The blob is a single-byte XOR, not base64 -- byte entropy is flat and no `=` padding appears.
+2. _Technique:_ [CyberChef XOR operation](https://github.com/gchq/CyberChef/wiki)
+3. _Solution:_ Recipe: `From Hex` (if hex-wrapped) then `XOR({'option':'Hex','string':'aa'})`, or CLI `python3 -c "open('out','wb').write(bytes(b^0xAA for b in open('exercise/encoded_payload.bin','rb').read()))"`.
+
 ## MITRE ATT&CK & DFIR phase
 - **T1027** — Obfuscated Files or Information (Base64/XOR/gzip layering) — https://attack.mitre.org/techniques/T1027/
 - **T1027.010** — Obfuscated Files or Information: Command Obfuscation (encoded PowerShell string) — https://attack.mitre.org/techniques/T1027/010/

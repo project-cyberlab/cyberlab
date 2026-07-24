@@ -86,6 +86,16 @@ Attackers deliver payloads via drive-by downloads and phishing links, and may st
 ## Answer key
 Hindsight's downloads sheet lists the payload with its `tab_url`/`target_path`; the `urls` table shows the preceding visit. Chrome timestamps are microseconds since 1601-01-01 (subtract 11644473600 after /1e6 for epoch). Example: `timestamp = 13344444444444444 -> 2022-03-15 14:22:55` (use `datetime()` function as shown). The `downloads` table’s `start_time` and `end_time` also use the same format.
 
+
+**Self-check (gold answer)**
+- `exercise/History.sqlite` is a placeholder; regenerate a real benign `History`/`places.sqlite`
+- on the built VM, then the gold answer is the list of visited documentation domains in `moz_places`/`urls`.
+
+**Hints (staged -- reveal one at a time)**
+1. _Nudge:_ Browser history lives in a SQLite DB -- inspect its schema before querying.
+2. _Technique:_ [SANS browser-forensics reference](https://www.sans.org/posters/windows-forensic-analysis/)
+3. _Solution:_ `sqlite3 History "SELECT url,visit_count FROM urls ORDER BY visit_count DESC;"` (Chromium) or `moz_places` (Firefox).
+
 ## MITRE ATT&CK & DFIR phase
 - **T1539** — Steal Web Session Cookie — browser Cookies DB is the target and the evidence
 - **T1189** — Drive-by Compromise — history/downloads trace the delivering site
