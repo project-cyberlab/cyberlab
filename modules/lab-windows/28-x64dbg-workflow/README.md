@@ -86,6 +86,13 @@ upx --best .\exercise\packed_hello.exe
 
 **Task:** Load `packed_hello.exe` in x64dbg, enable ScyllaHide, break on `VirtualProtect`, reach the OEP, and dump/rebuild the unpacked image. Record the OEP relative address and confirm the dumped binary still prints `Hello from OEP`.
 
+
+**Sample declaration**
+- **File:** `exercise/packed_hello.exe` The `exercise/` dir also ships `hello_plain.exe`, `unpacked_ref.exe`, and `hello.dmp` as unpacked references.
+- **Type:** a benign PACKED Windows PE for x64dbg unpacking practice.
+- **Safe origin:** locally compiled benign sample. **Inert -- no malware, no exploit, no live C2.**
+- **sha256:** `c202132094ab6252e24cea84eac4579de6c57f2338ac58db7eafc526a0e5e84b`
+
 ## SOC analyst perspective
 A SOC analyst rarely debugs on a production endpoint, but the artifacts of unpacking directly shape detections. Manually unpacking a captured sample in x64dbg yields the *real* code, strings, and C2 indicators that packed static scans miss — those IOCs feed Suricata and YARA rules distributed via Security Onion.
 

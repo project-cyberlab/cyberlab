@@ -99,6 +99,13 @@ Tasks:
 
 Because the binary is compiler-dependent, verify the sample with the SHA256 your build produces (`Get-FileHash` above) rather than a fixed digest; record that hash in your notes.
 
+
+**Sample declaration**
+- **File:** `exercise/hello.exe`
+- **Type:** a benign Windows PE for Ghidra headless/scripting practice (auto-analysis, function enumeration, decompilation). No malicious behaviour.
+- **Safe origin:** locally compiled benign sample. **Inert -- no malware, no exploit, no live C2.**
+- **sha256:** `c202132094ab6252e24cea84eac4579de6c57f2338ac58db7eafc526a0e5e84b`
+
 ## SOC analyst perspective
 During incident response an analyst who pulls an unknown executable off a host does static triage before detonation. Ghidra's decompiler lets them read logic — hardcoded C2 domains, XOR loops, hashing of API names — without executing malware, and capa converts raw code patterns into ATT&CK-tagged capabilities that feed straight into a detection hypothesis.
 

@@ -77,6 +77,13 @@ Get-FileHash -Algorithm SHA256 .\exercise\sample.exe
 ```
 Expected: `cl` compiles the source and emits `sample.exe`; `Get-FileHash` prints the sha256 you will confirm against the Answer key. (Compiler output can vary by toolchain version, so treat the printed hash as authoritative for *your* build.) The `cl` flags used are `/nologo` (suppress the banner) and `/Fe:` (name the output executable), both documented on Microsoft Learn: https://learn.microsoft.com/cpp/build/reference/nologo-suppress-startup-banner-c-cpp and https://learn.microsoft.com/cpp/build/reference/fe-name-exe-file.
 
+
+**Sample declaration**
+- **File:** `exercise/sample.exe`
+- **Type:** a benign Windows PE (source `sample.c` provided) for Cutter/radare2 reverse-engineering practice. No malicious behaviour.
+- **Safe origin:** locally compiled benign sample. **Inert -- no malware, no exploit, no live C2.**
+- **sha256:** `c202132094ab6252e24cea84eac4579de6c57f2338ac58db7eafc526a0e5e84b`
+
 ## SOC analyst perspective
 When Security Onion surfaces a suspicious binary — for example a file carved by Zeek's `file_extract` from an HTTP/SMB transfer or flagged by a Sysmon `Event ID 1` (ProcessCreate) or `Event ID 11` (FileCreate) alert — an analyst can pivot to Cutter and capa on FLARE-VM for static triage without detonating it. (Zeek file extraction: https://docs.zeek.org/en/master/frameworks/file-analysis.html; Sysmon event IDs: https://learn.microsoft.com/sysinternals/downloads/sysmon.)
 

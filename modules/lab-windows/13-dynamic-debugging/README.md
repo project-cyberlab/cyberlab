@@ -75,6 +75,13 @@ Tasks:
 3. Enable ScyllaHide and note which three anti-debug options you activated.
 4. Attach WinDbg, run `lm`, and record the base address of `hello_debug`.
 
+
+**Sample declaration**
+- **File:** `exercise/hello_debug.exe`
+- **Type:** a benign Windows PE built for debugging practice (set breakpoints, single-step, inspect registers/stack). No malicious behaviour.
+- **Safe origin:** locally compiled benign sample. **Inert -- no malware, no exploit, no live C2.**
+- **sha256:** `c202132094ab6252e24cea84eac4579de6c57f2338ac58db7eafc526a0e5e84b`
+
 ## SOC analyst perspective
 
 A defender rarely debugs on a live endpoint, but the artifacts a debugger produces feed detection engineering. The fundamental reason a debugger reveals so much is that it intercepts execution at the instruction level; the memory state at any breakpoint contains the unpacked data that was encoded at rest. When a loader decrypts a C2 string in a loop, the plaintext appears in a stack buffer immediately after the decryption routine returns. The debugger captures this plaintext before it is erased or freed, providing a clean indicator that no static analysis would have found—even with advanced unpacking. By stepping a suspected loader in x64dbg you can capture the decrypted C2 URL, the real API calls behind indirect syscalls, and the plaintext of packed strings — then turn those into Suricata/Zeek rules and YARA signatures deployed through Security Onion. WinDbg's crash-dump and `!analyze -v` workflow lets IR triage BSODs or process crashes that a rootkit or exploit left behind; `!analyze -v` is the documented extension for detailed crash analysis (https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/-analyze).

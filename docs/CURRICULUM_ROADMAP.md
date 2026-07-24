@@ -113,26 +113,40 @@ A module is **complete** when it has all of:
 
 ---
 
+## 4a. Definition-of-Done baseline (advisory, non-gating)
+
+`cyberlab_dod.py` scores every module against the 8 §4 criteria without failing the contract
+(so 61/61 stays PASS). **Baseline 2026-07-24: 35/61 modules fully complete (8/8).** The sole
+remaining gap dimension is **gold answers on 26 modules** — these are RE-heavy modules (Ghidra,
+x64dbg, .NET, shellcode) whose gold answer requires real per-artifact analysis, so they are the
+forever-loop's next single-dimension target (do it with real tooling on the VM, not mechanical
+padding — a weak gold answer is the "completion-over-skill" failure mode). Runnable-artifact and
+produced-deliverable gaps are **closed** (61/61 ship a referenced `exercise/` artifact).
+
 ## 5. Prioritized improvement roadmap (for the forever-loop)
 
-Ranked by training-value impact; the top 4 are the near-term backlog.
+Ranked by training-value impact. **Progress 2026-07-24 (commits 642f6d2 → 3e2054f):**
+✅ = shipped this pass · ⏳ = remaining loop backlog.
 
-1. **Deepen the 4 thin modules (57–60) to parity** via retrieval-grounded content (real
-   guided-walkthrough depth + SOC/attacker tradecraft), not LLM padding. Add a signatures
-   section + exercise artifact to 57. *(Finding 1,2)*
-2. **Close the runnable-lab gap** — give the 7 artifact-less modules (25, 33, 57–61) a referenced
-   `exercise/` artifact, then run `samples_gen`. Prefer Atomic-Red-Team/Sysmon-style benign
-   telemetry for the log/AD modules. *(Finding 2)*
-3. **Ship the phase-track overlay + DAG in INDEX** (this doc's §3) and fix the clobber bug so
-   navigation is reproducible and 57–61 are never orphaned. *(Finding 3)*
-4. **Turn Sigma/YARA into a validated DE lifecycle** — each detection module: author → validate
-   the rule fires against the provided artifact → note a tuning/false-positive consideration →
-   map to an ATT&CK Navigator layer. *(Finding 5)*
-5. **Standardize answer keys** — staged hints + a gold machine-checkable answer per module. *(Finding 6)*
-6. **Add integrated capstones** at track boundaries (full LAB-LINUX intrusion; full LAB-WINDOWS
-   unpack→config-extract) that force combining multiple tool modules. *(research Q4)*
-7. **Enforce the Definition of Done (§4)** as a loop gate; audit all 61 against it each pass.
-8. **Housekeeping** — archive the 34 stale enrich `.bak` files; decide `samples/`'s fate. *(Finding 7,8)*
+1. ⏳ **Deepen the 4 thin modules (57–60) to parity** — real-content *layers* now at parity
+   (all 4 have an exercise artifact + gold self-check + hints; 58 has a DE-validation block).
+   Remaining: retrieval-grounded **prose depth** in guided-walkthrough/SOC/attacker (not LLM
+   padding). *(Finding 1,2 — layers ✅, prose ⏳)*
+2. ✅ **Closed the runnable-lab gap** — all 7 artifact-less modules (25, 33, 57–61) now ship a
+   referenced benign `exercise/` artifact; **61/61 runnable**. Plus 4 Windows RE modules
+   (13, 27, 28, 46) that shipped artifacts now reference them. *(Finding 2)*
+3. ✅ **Phase-track overlay shipped in INDEX** (§3); clobber bug fixed; 57–61 can't orphan. *(Finding 3)*
+4. ✅ **DE-lifecycle blocks** on 5 detection anchors (21, 34, 47, 50, 58): author → validate-fires
+   against the real artifact → tune FP → Atomic Red Team → ATT&CK Navigator. ⏳ extend to more
+   detection modules over time. *(Finding 5)*
+5. ✅ **Gold answer + staged hints** on the 7 new-artifact modules. ⏳ **26 RE modules still need a
+   gold answer** (real per-artifact analysis — top single-dimension loop target; see §4a). *(Finding 6)*
+6. ✅ **Capstones = track T7** (10 integrated scenario modules 47–56). ⏳ optional: add net-new
+   cross-track capstones (full LAB-LINUX intrusion; full LAB-WINDOWS unpack→config-extract). *(research Q4)*
+7. ✅ **Definition-of-Done report** shipped as advisory `cyberlab_dod.py` (non-gating; §4a baseline
+   35/61). ⏳ wire it into the loop's per-pass audit. *(Finding 4/5)*
+8. ✅ **Housekeeping** — 32 stale enrich/curriculum/samples `.bak` files archived to
+   `adapters/_archive/`. ⏳ decide `samples/`'s fate (empty; artifacts live per-module in `exercise/`).
 
 **Guardrails (unchanged):** real malware never; benign/EICAR/ART only. Retrieve real
 signatures — never LLM-generate them (`cyberlab_enrich_gen` stays disabled: it fabricates).
