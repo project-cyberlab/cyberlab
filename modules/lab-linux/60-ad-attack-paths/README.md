@@ -51,6 +51,13 @@ Confirm neo4j is running: `sudo systemctl start neo4j` then `sudo systemctl stat
 ## Hands-on exercise
 Ingest the provided SharpHound data (`lab_data.zip`) into BloodHound, find the shortest path from `analyst` to `Domain Admins`, and name the abusable edge. Then Kerberoast the `svc_sql` SPN and identify the hashcat mode (13100 for Kerberos TGS, 18200 for AS-REP). Write the crack command.
 
+
+**Sample declaration**
+- **File:** `exercise/Security_sample.evtx`
+- **Type:** a Windows Security-log EVTX stub for AD-attack event hunting (logon 4624 / Kerberos 4768-4769 / object-access 4662 style events); regenerate a full Security.evtx on a lab DC with `wevtutil epl Security Security_sample.evtx`.
+- **Safe origin:** Locally generated benign EVTX stub. **Benign and inert -- no malware, no exploit, no live C2.** Deterministically produced by the lab's local generator (`sample_generators.py`).
+- **sha256:** `f56a7c918e212b2c77a518ab57768c873fc6666c98f366c24b7c9b0e88ac916c`
+
 ## SOC analyst perspective
 **Detection logic for Kerberoasting (T1558.003):**
 - **Windows Event ID 4769** – A Kerberos service ticket request with *Ticket Encryption Type* `0x17` (RC4) from a non-DC host, especially in bulk or for unusual service names [6].

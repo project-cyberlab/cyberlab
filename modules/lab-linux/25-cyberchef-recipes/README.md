@@ -65,6 +65,13 @@ Work against the sample in this module's `exercise/` directory.
 
 Task: Identify the correct encoded blob with `base64dump.py`, then build a CyberChef recipe that fully decodes it. Record (a) the gzip magic bytes you observed, (b) the recovered URL, and (c) the sha256 of the final decoded plaintext.
 
+
+**Sample declaration**
+- **File:** `exercise/encoded_payload.bin`
+- **Type:** single-byte XOR (key 0xAA) blob wrapping a benign URL/email/marker string; decode it in CyberChef to recover the plaintext.
+- **Safe origin:** Locally generated benign encoding exercise. **Benign and inert -- no malware, no exploit, no live C2.** Deterministically produced by the lab's local generator (`sample_generators.py`).
+- **sha256:** `06ae969a275e9dce37ed7c1e897f9146ded3b97c14afbad5e65eac1640f8e558`
+
 ## SOC analyst perspective
 Defenders constantly meet obfuscated data pulled from EDR command-line telemetry, email attachments, and web logs. In Security Onion you routinely see PowerShell `-enc`/`-EncodedCommand` blobs and can pivot on them in several ways:
 

@@ -214,6 +214,13 @@ Emulate the provided `sample.exe` with Speakeasy and Qiling to:
 
 ---
 
+
+**Sample declaration**
+- **File:** `exercise/shellcode.bin`
+- **Type:** an INERT benign shellcode stub -- NOP sled + int3 traps + a planted `calc.exe`/marker string; disassemble and emulate it safely (it performs no WinExec call).
+- **Safe origin:** Locally generated inert shellcode stub. **Benign and inert -- no malware, no exploit, no live C2.** Deterministically produced by the lab's local generator (`sample_generators.py`).
+- **sha256:** `99bd3c262cfc8e3173548986f8dd786d59cc51d3f9e0929b85d34f973c839d55`
+
 ## SOC analyst perspective
 ### Detection and Hunting with Emulation Artifacts
 Emulation provides **high-fidelity behavioral indicators** that are difficult for malware to obfuscate, making it invaluable for SOC analysts. Below are **concrete detection strategies** tied to real log sources and MITRE ATT&CK techniques.

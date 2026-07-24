@@ -40,6 +40,13 @@ Run `hindsight.py -h` (ensure you are inside the Hindsight cloned repository or 
 ## Hands-on exercise
 Parse the provided browser profile with Hindsight, find the malicious download, and report its source URL, filename, and download timestamp. Confirm the visit that led to it in the `urls` table. Use `sqlite3` to directly inspect the `downloads` table for additional metadata such as `referrer` and `danger_type`.
 
+
+**Sample declaration**
+- **File:** `exercise/History.sqlite`
+- **Type:** a browser-history artifact placeholder; regenerate a real benign `History`/`places.sqlite` on the built VM by browsing documentation sites, then parse it.
+- **Safe origin:** Placeholder for a VM-generated benign browser-history DB. **Benign and inert -- no malware, no exploit, no live C2.** Deterministically produced by the lab's local generator (`sample_generators.py`).
+- **sha256:** `66db678d02d4f197e925d7dbe35a495491a7ca2346444fb503506bd21f248764`
+
 ## SOC analyst perspective
 Browser history answers *“how did it get in?”* — analysts trace a malicious download or phishing click back through the visit chain, and check cookies/logins for account-takeover indicators. From a detection engineering standpoint:
 

@@ -49,6 +49,13 @@ Run `ewfacquire -V` and `dc3dd --version` to confirm the tools are present (prei
 ## Hands-on exercise
 Image the provided 200 MB test device to E01 with `ewfacquire`, record the SHA-256, then run `ewfverify`. Modify one byte of a raw copy and show that its hash no longer matches — demonstrating tamper detection.
 
+
+**Sample declaration**
+- **File:** `exercise/evidence.dd`
+- **Type:** a small raw FAT16 disk image (benign files plus one deleted, carvable file) to practice write-blocked imaging, hashing, and verification.
+- **Safe origin:** Locally generated benign evidence image. **Benign and inert -- no malware, no exploit, no live C2.** Deterministically produced by the lab's local generator (`sample_generators.py`).
+- **sha256:** `8bb250b4e9fe11e800fda0d3b37fb31dc1e38c4b0b94d03f0c9d87d2648f7e02`
+
 ## SOC analyst perspective
 Acquisition integrity is what makes findings defensible. Analysts record acquisition + verification hashes in the case notes, image through write blockers, and keep the original evidence untouched so results are reproducible and admissible. From a detection and hunting standpoint, the *absence* of reliable forensic images can be an indicator of adversary success. Adversaries employing **T1070.004 (File Deletion)** and **T1485 (Data Destruction)** aim to destroy evidence before it can be acquired. Detection engineering should focus on identifying pre-acquisition destructive actions. Monitor for mass file deletion events (Windows Event ID 4663 with specific access masks, or Sysmon Event ID 23) targeting system or log directories. In Security Onion, a Zeek `files.log` entry showing a high volume of `fuid` deletions from a single host in a short time could be a pivot point. Furthermore, the use of wiping utilities like `sdelete` or `shred` often leaves distinct command-line artifacts (e.g., `shred -fuz /dev/sdX`) that can be caught by endpoint detection and response (EDR) command-line logging. A failed acquisition due to disk encryption or physical damage should trigger an investigation into potential **T1562.001 (Disable or Modify Tools)** or **T1490 (Inhibit System Recovery)**.
 

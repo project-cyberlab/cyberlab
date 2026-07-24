@@ -84,6 +84,13 @@ Tasks:
 2. Extract the gzip region and read the recovered config text.
 3. Carve the JPEG with `foremost` and confirm its type with `file`.
 
+
+**Sample declaration**
+- **File:** `exercise/firmware.dd`
+- **Type:** a real FAT16 filesystem image with planted benign files (a note, an embedded PNG, and one deleted file); carve/extract it with binwalk.
+- **Safe origin:** Locally generated benign embedded-filesystem image. **Benign and inert -- no malware, no exploit, no live C2.** Deterministically produced by the lab's local generator (`sample_generators.py`).
+- **sha256:** `8bb250b4e9fe11e800fda0d3b37fb31dc1e38c4b0b94d03f0c9d87d2648f7e02`
+
 ## SOC analyst perspective
 A defender in a Security Onion / DFIR workflow reaches for `binwalk` and `foremost` when triaging suspicious binaries, IoT/router firmware, or dropped files pulled from Zeek's file extraction output or Suricata's file store.
 

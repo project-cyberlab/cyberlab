@@ -30,6 +30,13 @@ Confirm the binaries run: `hayabusa help` and `chainsaw help`. Point them at the
 ## Hands-on exercise
 Run Hayabusa against the sample `./evtx` set, identify the highest-severity detection, and report its Event ID, technique, and timestamp. Confirm the same activity with a Chainsaw Sigma hunt.
 
+
+**Sample declaration**
+- **File:** `exercise/Security_sample.evtx`
+- **Type:** a Windows EVTX stub (valid ElfFile magic); regenerate a full Security.evtx on the built Windows VM with `wevtutil epl Security Security_sample.evtx`, then hunt it.
+- **Safe origin:** Locally generated benign EVTX stub. **Benign and inert -- no malware, no exploit, no live C2.** Deterministically produced by the lab's local generator (`sample_generators.py`).
+- **sha256:** `f56a7c918e212b2c77a518ab57768c873fc6666c98f366c24b7c9b0e88ac916c`
+
 ## SOC analyst perspective
 This is the daily bread of log-based detection: analysts run Sigma-driven sweeps over collected event logs to find lateral movement, persistence, and execution, then build a timeline from the ranked hits instead of reading raw logs. Detection engineering focuses on mapping specific event patterns to MITRE ATT&CK techniques. For example:
 - **Detection of T1059.001 (PowerShell)**: A Sigma rule may trigger on Windows Event ID 4104 (Script Block Logging) where the `ScriptBlockText` field contains high-risk keywords like `-EncodedCommand` or `IEX` [Sigma Rule: Suspicious PowerShell Keywords].
