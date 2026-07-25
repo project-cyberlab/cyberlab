@@ -253,112 +253,6 @@ Expected: output showing the physical offset and process context (if any) where 
 - **T1070.006** Timestomp — modifying file timestamps to evade detection. https://attack.mitre.org/techniques/T1070/006/
 - **DFIR phases:** identification (triage the alert), examination/analysis (Volatility 3 + YARA + bulk_extractor on the image), and reporting (IOC list from carved indicators). The memory-forensics analysis workflow aligns with SANS FOR508 guidance (https://www.sans.org/cyber-security-courses/advanced-incident-response-threat-hunting/).
 
-
-### Detection Signatures & Reference Artifacts
-
-Real, community-maintained detection rules for this topic (defensive use only). The reference artifacts at the end are BENIGN, illustrative lab values -- not live indicators.
-
-**Sigma rule -- Kernel Memory Dump Via LiveKD** (source: https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_sysinternals_livekd_kernel_memory_dump.yml; license: Detection Rule License / DRL):
-
-```yaml
-title: Kernel Memory Dump Via LiveKD
-id: c7746f1c-47d3-43d6-8c45-cd1e54b6b0a2
-status: test
-description: Detects execution of LiveKD with the "-m" flag to potentially dump the kernel memory
-references:
-    - https://learn.microsoft.com/en-us/sysinternals/downloads/livekd
-    - https://4sysops.com/archives/creating-a-complete-memory-dump-without-a-blue-screen/
-    - https://kb.acronis.com/content/60892
-author: Nasreddine Bencherchali (Nextron Systems)
-date: 2023-05-16
-modified: 2024-03-13
-tags:
-    - attack.stealth
-logsource:
-    category: process_creation
-    product: windows
-detection:
-    selection_img:
-        - Image|endswith:
-              - '\livekd.exe'
-              - '\livekd64.exe'
-        - OriginalFileName: 'livekd.exe'
-    selection_cli:
-        CommandLine|contains|windash: ' -m'
-    condition: all of selection_*
-falsepositives:
-    - Unlikely in production environment
-level: high
-```
-
-**YARA rule** (source: https://github.com/Neo23x0/signature-base/blob/master/yara/susp_office_template_injection.yar, author: Florian Roth):
-
-```yara
-rule EXPL_Office_TemplateInjection_Aug19 {
-   meta:
-      old_rule_name = "EXPL_Office_TemplateInjection"
-      description = "Detects possible template injections in Office documents, particularly those that load content from external sources"
-      author = "Florian Roth"
-      reference = "https://attack.mitre.org/techniques/T1221/"
-      date = "2019-08-22"
-      modified = "2025-03-20"
-      score = 75
-      hash = "f2bdf3716b39d29a9c6c3b7b3355e935594b8d8e9149a784a59dc2381fa1628a"
-      id = "2a7e1021-97be-510b-8826-d15ac06ed00e"
-   strings:
-      $x1 = /attachedTemplate" Target="http[s]?:\/\/[^"]{4,60}/ ascii
-
-      $fp1 = ".sharepoint.com"  // this could cause false negatives if the malicious template is hosted on sharepoint
-      $fp2 = ".office.com"  // this could cause false negatives if the malicious template is hosted on office.com
-   condition:
-      filesize < 20MB
-      and $x1
-      and not 1 of ($fp*)
-}
-```
-
-**Real-world context (MITRE T1057 -- Process Discovery):** see the documented Procedure Examples at https://attack.mitre.org/techniques/T1057/ -- real in-the-wild use includes Akira, APT1, APT28, APT3, APT37.
-
-**Reference artifacts (illustrative benign lab values -- generate real hashes locally):**
-
-| Type | Value |
-|---|---|
-| host IOC | 192.0.2.10 (RFC5737 documentation range) |
-| network IOC | hxxp://example[.]com/benign (defanged) |
-| sample filename | `47_ransomware_memory_case_benign_sample.txt` |
-| sample sha256 | `04067343db7f6d87429fbc422a2335c32ffbf76e5d346cb5d10f72b73f7fc96d` |
-| reproduce sample | a text file containing exactly: 'cyberlab benign training sample -- module 47-ransomware-memory-case -- for detection-rule testing only
-' |
-### Adversary Emulation & Red-Team Perspective
-
-From a red-team perspective, ransomware operators exploit memory-resident techniques to evade traditional file-based detection and maintain persistence during encryption. A common tactic involves **process hollowing (T1055.012: Process Hollowing)**, where the attacker spawns a legitimate process (e.g., `svchost.exe`) in a suspended state, hollows out its memory, and injects malicious shellcode to execute ransomware payloads directly in memory. This avoids writing the payload to disk, reducing forensic artifacts. Another prevalent technique is **reflective code loading (T1406.001: Reflective Code Loading)**, where the ransomware binary is loaded directly into memory without relying on the Windows loader, further obscuring its execution.
-
-Attackers may also abuse **Windows API calls** (e.g., `VirtualAlloc`, `CreateRemoteThread`) to allocate and execute memory regions dynamically, leaving minimal traces beyond transient memory artifacts like injected threads or anomalous process handles. Evasion considerations include:
-- **Obfuscating API calls** (e.g., dynamic resolution via hashing) to thwart static analysis.
-- **Timing-based execution** (e.g., delaying encryption until after initial compromise) to bypass behavioral detections.
-- **Leveraging legitimate tools** (e.g., `PsExec`, `WMI`) for lateral movement before memory injection to blend in with normal activity.
-
-Artifacts left behind include:
-- **Unbacked memory regions** (detectable via volatility plugins like `malfind`).
-- **Anomalous parent-child process relationships** (e.g., `explorer.exe` spawning `cmd.exe` with injected threads).
-- **Modified process memory permissions** (e.g., `PAGE_EXECUTE_READWRITE` flags).
-
-For deeper emulation, red teams can use frameworks like **Cobalt Strike** or **Sliver** to simulate these TTPs, while defenders should monitor for suspicious memory allocations and process injection patterns.
-
-**Sources:**
-- [MITRE ATT&CK: Reflective Code Loading (T1406.001)](https://attack.mitre.org/techniques/T1406/001/)
-- [FireEye: Process Hollowing and Other Malware Evasion Techniques](https://www.fireeye.com/blog/threat-research/2017/05/fin7-shim-databases-persistence.html)
-
-### Real-World Case Study
-This technique is documented in **real** intrusions. Rather than a hypothetical scenario, study the authoritative case data below:
-- **MITRE ATT&CK T1486 (Data Encrypted for Impact)** — real-world Procedure Examples with named campaigns and citations: https://attack.mitre.org/techniques/T1486/
-- **Threat actors documented using it:** Akira (see each group's page on attack.mitre.org for the specific intrusions).
-- **RedCanary Threat Detection Report** — how often this technique appears in real environments + detection guidance: https://redcanary.com/threat-detection-report/
-- **The DFIR Report** — full real intrusion walk-throughs (timeline, TTPs, IOCs): https://thedfirreport.com/
-
-*Exercise: pick one documented actor above, read its ATT&CK page, and map how this module's tool would surface that activity in an investigation.*
-
-
 ### Detection validation (author -> validate -> tune -> map)
 A detection is only trustworthy once you have *proven it fires*. Practise the full detection-engineering lifecycle, not just authoring:
 1. **Author** the rule (from the signatures/rules earlier in this module).
@@ -369,6 +263,7 @@ A detection is only trustworthy once you have *proven it fires*. Practise the fu
 3. **Tune for false positives** -- run the same rule against a known-good file (e.g. a stock system binary) and confirm it does *not* match; note one condition you would tighten.
 4. **Validate against real technique telemetry** -- execute the [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) atomic test for the technique mapped in this module's MITRE table above, in an isolated VM, and confirm the rule fires on the generated artifact.
 5. **Map coverage** -- add that technique to an [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/) layer so you track what you can and cannot yet detect (detection-as-code).
+
 
 ## Sources
 Claim → source mapping (all URLs are official/authoritative):
@@ -475,12 +370,3 @@ Claim → source mapping (all URLs are official/authoritative):
 - [Volatility 3 deep-dive (memory plugins & workflow)](../20-volatility-deep/README.md) -- shares bulk_extractor and extends the Volatility 3 plugin workflow used here, including advanced process injection analysis.
 - [Scenario: C2 network traffic hunt](../50-c2-network-hunt/README.md) -- shares yara for signature-based hunting of C2 indicators and extends network-based detection logic.
 - [Scenario: end-to-end host triage](../51-linux-triage-workflow/README.md) -- shares bulk_extractor within a full host-triage pipeline, including registry and file system artifact analysis.
-
-<!-- cyberlab-enriched: v5 -->
-- https://attack.mitre.org/techniques/T1569/002/
-- https://attack.mitre.org/techniques/T1053/005/
-- https://github.com/SigmaHQ/sigma-specification
-- https://attack.mitre.org/techniques/T1406/001/
-- https://www.fireeye.com/blog/threat-research/2017/05/fin7-shim-databases-persistence.html
-
-<!-- cyberlab-enriched: v6 -->
