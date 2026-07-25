@@ -2,12 +2,13 @@ rule c2_beacon
 {
   meta:
     author = "cyberlab"
-    description = "Benign marker rule for lab samples (no live malware)"
+    description = "Benign lab beacon rule -- matches the HTTP indicators in c2_hunt.pcap (no live malware)"
     reference = "cyberlab-training-lab"
   strings:
-    $marker = "LAB_BENIGN_MARKER_v1" ascii
-    $url = "http://benign.lab.local/beacon" ascii
-    $email = "analyst@lab.local" ascii
+    $req  = "GET /beacon HTTP" ascii
+    $host = "Host: benign.lab.local" ascii
+    $ua   = "User-Agent: lab-agent/1.0" ascii
+    $mark = "LAB_BENIGN_MARKER_v1" ascii
   condition:
-    any of them
+    2 of ($req, $host, $ua) or $mark
 }

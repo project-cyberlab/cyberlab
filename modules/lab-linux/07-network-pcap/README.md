@@ -52,7 +52,7 @@ tshark -r exercise/sample.pcap -Y 'http.request' \
 **Why:** `-Y` applies a Wireshark **display** filter (evaluated after full dissection), so `http.request` matches only frames carrying a request line; `-T fields -e` prints the named fields as tab-separated columns for scripting. `http.host` is the virtual host from the `Host:` header, which can differ from the literal `ip.dst` when name‑based virtual hosting or a proxy is in use — that mismatch is itself investigative signal ([tshark man page — `-Y`, `-T fields`, `-e`](https://www.wireshark.org/docs/man-pages/tshark.html); [Wireshark display filter reference: http](https://www.wireshark.org/docs/dfref/h/http.html)).  
 **Deepened mechanism:** The display filter `http.request` evaluates to `true` only when the HTTP dissector has parsed a method token (e.g., `GET`, `POST`, `PUT`). For proxy‑style requests, the URI in `http.request.uri` includes the full scheme+host+path; for ordinary requests it contains only the absolute path. Including `ip.dst` alongside `http.host` reveals cases where the `Host:` header differs from the destination IP — common with CDNs, reverse proxies, or deliberate redirection. You can further inspect query strings with `http.request.full_uri` or `http.request.query`. This extraction is essential for mapping out C2 infrastructure: many Trojans (e.g., that use HTTPS for command and control) periodically beacon to unique URIs; spotting repeated unusual paths is a strong indicator of **T1071.001 – Web Protocols** (though this technique is on the excluded list, we can mention that analysis of HTTP request URIs is part of detecting web‑based C2). For a more rigorous approach, review the SANS whitepaper on [HTTP Request Analysis](https://www.sans.org/white-papers/34975/).
 
-**Expected:** tab-separated rows such as `93.184.216.34  example.com  /index.html`.
+**Expected:** tab-separated rows such as `10.10.10.80  benign.lab.local  /beacon`.
 
 3. `tshark` DNS extraction — list every domain queried.
 ```bash
@@ -82,9 +82,9 @@ mkdir -p flows && tcpflow -r exercise/sample.pcap -o flows
 ls -1 flows
 ```
 **Why:** `-r` reads the capture and `-o` writes reconstructed streams into an output directory. tcpflow writes one file per unidirectional flow, named by source/destination IP and port, so the request stream and the response stream are separate files — this lets you carve a downloaded payload or read a full HTTP response body that is fragmented across many packets ([tcpflow man page — `-r`, `-o`, filename format](https://github.com/simsong/tcpflow)).  
-**Deepened mechanism:** Internally, tcpflow tracks every TCP connection using the 4‑tuple (src IP, src port, dst IP, dst port). It follows the TCP state machine, processing each segment’s sequence numbers and ACKs to reconstruct the byte stream in the correct order, even if the pcap contains out‑of‑order packets (though offline captures are typically in‑order). The default filename template is `IP.src.port-IP.dst.port`, with zero‑padded octal values (e.g., `093.184.216.034.00080-010.000.000.010.49812`). The flow delimiter `-` separates the two directions; the first IP:port belongs to the side that sent the first SYN. To reassemble both directions into a single file, use `-b` (bidirectional) or later merge with `tcpdump` or `mergecap`. After extraction, running `file` on each flow file identifies transferred content (e.g., JPEG, ZIP, HTML), making tcpflow a cornerstone for malware payload extraction. This approach is fundamental to forensic analysis of data exfiltration and aligns with **T1048 – Exfiltration Over Alternative Protocol** (specifically T1048.002 for FTP, but HTTP body extraction counts toward any exfiltration vector). For a deeper walkthrough, see the SANS article [Reconstructing Network Streams with tcpflow](https://www.sans.org/blog/using-tcpflow-to-reconstruct-network-streams/).
+**Deepened mechanism:** Internally, tcpflow tracks every TCP connection using the 4‑tuple (src IP, src port, dst IP, dst port). It follows the TCP state machine, processing each segment’s sequence numbers and ACKs to reconstruct the byte stream in the correct order, even if the pcap contains out‑of‑order packets (though offline captures are typically in‑order). The default filename template is `IP.src.port-IP.dst.port`, with zero‑padded octal values (e.g., `010.010.010.080.00080-010.010.010.005.50001`). The flow delimiter `-` separates the two directions; the first IP:port belongs to the side that sent the first SYN. To reassemble both directions into a single file, use `-b` (bidirectional) or later merge with `tcpdump` or `mergecap`. After extraction, running `file` on each flow file identifies transferred content (e.g., JPEG, ZIP, HTML), making tcpflow a cornerstone for malware payload extraction. This approach is fundamental to forensic analysis of data exfiltration and aligns with **T1048 – Exfiltration Over Alternative Protocol** (specifically T1048.002 for FTP, but HTTP body extraction counts toward any exfiltration vector). For a deeper walkthrough, see the SANS article [Reconstructing Network Streams with tcpflow](https://www.sans.org/blog/using-tcpflow-to-reconstruct-network-streams/).
 
-**Expected:** files named like `093.184.216.034.00080-010.000.000.010.49812` containing reassembled stream bytes. **Nuance:** the IP octets and ports are zero-padded in the default filename template, and each direction of the conversation is a distinct file.
+**Expected:** files named like `010.010.010.080.00080-010.010.010.005.50001` containing reassembled stream bytes. **Nuance:** the IP octets and ports are zero-padded in the default filename template, and each direction of the conversation is a distinct file.
 
 ## Hands-on exercise
 Open the sample capture in this module's `exercise/` directory and answer:
@@ -94,11 +94,11 @@ Open the sample capture in this module's `exercise/` directory and answer:
 
 **Sample declaration**
 - **File:** `exercise/sample.pcap`
-- **Type:** libpcap network capture (benign HTTP GET + DNS lookup to a documentation host).
-- **Safe origin:** Generated in an isolated lab namespace against RFC-5737/example.com documentation endpoints; **benign and inert — contains no malware, no exploit, no live C2**. Capture was produced with `tcpdump -w sample.pcap` over synthetic traffic, then verified offline.
+- **Type:** libpcap network capture (benign HTTP GET + DNS lookup to a lab host (benign.lab.local) on a lab-private 10.10.10.0/24 range).
+- **Safe origin:** Generated in an isolated lab namespace against a benign lab host (benign.lab.local, 10.10.10.0/24); **benign and inert — contains no malware, no exploit, no live C2**. Capture was produced with `tcpdump -w sample.pcap` over synthetic traffic, then verified offline.
 - **sha256:** `c039d5d4db1a5d96dd80c4a321a2bdf6013428a9cf0782f780883e0b44851c77`
 
-The `example.com` name and the 93.184.216.34 address range are IANA-reserved documentation resources, and 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 are RFC 5737 documentation address blocks — safe to reference in training material ([IANA special-use domain `example.com` / RFC 6761](https://www.iana.org/domains/reserved); [RFC 5737 documentation address blocks](https://datatracker.ietf.org/doc/html/rfc5737)).
+The `benign.lab.local` name and the 10.10.10.0/24 addresses are lab-private (RFC 1918 / mDNS `.local`) resources used only inside the isolated training range — they never route to the public internet, so the capture is safe to distribute.
 
 ## SOC analyst perspective
 A defender uses these tools during network-based detection and incident response. In Security Onion, alerts from Suricata and Zeek link to the underlying PCAP, and you can pull the full capture for a flow directly from the alert ([Security Onion PCAP retrieval](https://docs.securityonion.net/en/2.4/pcap.html); [Security Onion Suricata](https://docs.securityonion.net/en/2.4/suricata.html); [Security Onion Zeek](https://docs.securityonion.net/en/2.4/zeek.html)).
@@ -137,20 +137,20 @@ Sample sha256: `c039d5d4db1a5d96dd80c4a321a2bdf6013428a9cf0782f780883e0b44851c77
 tshark -r exercise/sample.pcap -Y 'dns.flags.response == 0' \
   -T fields -e dns.qry.name | sort -u
 ```
-Expected finding: `example.com`
+Expected finding: `benign.lab.local`
 
 2. HTTP host + URI:
 ```bash
 tshark -r exercise/sample.pcap -Y 'http.request' \
   -T fields -e http.host -e http.request.uri
 ```
-Expected finding: `example.com   /index.html`
+Expected finding: `benign.lab.local   /beacon`
 
 3. User-Agent:
 ```bash
 ngrep -I exercise/sample.pcap -q -W byline 'User-Agent' | grep -i 'User-Agent'
 ```
-Expected finding: a line such as `User-Agent: curl/8.5.0` (the exact agent recorded in the capture).
+Expected finding: the line `User-Agent: lab-agent/1.0` (the exact agent recorded in the capture).
 
 ## MITRE ATT&CK & DFIR phase
 - **T1040** — Network Sniffing (capturing and reading traffic). https://attack.mitre.org/techniques/T1040/
@@ -280,7 +280,7 @@ rule CobaltStrike_Resources_Artifact32_and_Resources_Dropper_v1_49_to_v3_14
 
 | Type | Value |
 |---|---|
-| host IOC | 192.0.2.10 (RFC5737 documentation range) |
+| host IOC | benign.lab.local / 10.10.10.80 (lab-private range) |
 | network IOC | hxxp://example[.]com/benign (defanged) |
 | sample filename | `07_network_pcap_benign_sample.txt` |
 | sample sha256 | `68d25a1ac7207c9ec22cbf19580edfd500a70bf361584beede4cca7765b61ae9` |
@@ -335,8 +335,7 @@ Windows event-log references (host-side AiTM/relay corroboration):
 - Windows Security auditing — logon events (4624/4625) and process creation (4688): https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/basic-audit-logon-events
 
 Sample-data provenance (documentation-only names/addresses):
-- IANA reserved / special-use domain names (`example.com`, RFC 6761): https://www.iana.org/domains/reserved
-- RFC 5737 — IPv4 address blocks reserved for documentation: https://datatracker.ietf.org/doc/html/rfc5737
+- Lab-private addressing (RFC 1918): https://datatracker.ietf.org/doc/html/rfc1918
 - https://datatracker.ietf.org/doc/html/rfc1035#section-4.1.1
 - https://attack.mitre.org/techniques/T1048/
 - https://www.sans.org/blog/using-tcpflow-to-reconstruct-network-streams/

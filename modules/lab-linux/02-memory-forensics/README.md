@@ -79,6 +79,9 @@ Tasks:
 2. Use aeskeyfind to recover the planted AES key.
 3. Record the recovered artifacts and the offsets bulk_extractor reports.
 
+
+> **Note on the memory artifact.** The shipped `exercise/sample.mem` is a *benign string/IOC triage stub* for practising offline `strings`/`yara`/grep workflows; it is **not** a full crash dump, so Volatility's OS-profile plugins (`pslist`, `pstree`, `malfind`, …) will not parse it. For full Volatility plugin practice, acquire a real memory image on the built VM (`winpmem` on Windows, `avml` on Linux) or use a public memory-forensics challenge image (e.g. the [Volatility sample images](https://github.com/volatilityfoundation/volatility/wiki/Memory-Samples) or a [CyberDefenders](https://cyberdefenders.org/blueteam-ctf-challenges/) memory CTF).
+
 ## SOC analyst perspective
 In a SOC, memory forensics is the go-to when disk and log evidence look clean but a host is still behaving oddly — the classic sign of fileless or in-memory malware. An analyst pulls a RAM image from a suspect endpoint, then works a repeatable Volatility 3 triage sequence:
 

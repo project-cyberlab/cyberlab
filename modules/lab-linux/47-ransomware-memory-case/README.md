@@ -138,6 +138,9 @@ EOF
 ```
 (Rule syntax — `strings:`/`condition:` sections and the `any of them` set operator — follows the YARA writing-rules reference: https://yara.readthedocs.io/en/stable/writingrules.html)
 
+
+> **Note on the memory artifact.** The shipped `exercise/memory.raw` is a *benign string/IOC triage stub* for practising offline `strings`/`yara`/grep workflows; it is **not** a full crash dump, so Volatility's OS-profile plugins (`pslist`, `pstree`, `malfind`, …) will not parse it. For full Volatility plugin practice, acquire a real memory image on the built VM (`winpmem` on Windows, `avml` on Linux) or use a public memory-forensics challenge image (e.g. the [Volatility sample images](https://github.com/volatilityfoundation/volatility/wiki/Memory-Samples) or a [CyberDefenders](https://cyberdefenders.org/blueteam-ctf-challenges/) memory CTF).
+
 ## SOC analyst perspective
 A defender treats a captured memory image as ground truth when disk logs may be tampered. In an incident, you ingest network alerts from Security Onion (Suricata/Zeek) that flag a suspicious outbound connection to 203.0.113.10, then pivot to the endpoint's RAM capture.
 
