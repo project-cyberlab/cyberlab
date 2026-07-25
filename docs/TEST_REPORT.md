@@ -56,12 +56,32 @@
    `10.10.10.80` / `/beacon` / `lab-agent/1.0`. Aligned all 11 gold-answer + provenance references
    to the actual (benign, lab-private) artifact.
 
+## LAB-WINDOWS structural test: **22 PASS / 0 FAIL / 1 SKIP**
+
+Full dynamic RE needs a FLARE-VM; here every Windows artifact was validated **structurally** in the
+container (`tests/test_win.sh`): 9/9 native PEs valid, 3/3 shellcode carry planted markers, JS/PDF
+types correct, the 45 sha256 sidecar matches. Two real bugs were found and fixed:
+
+5. **The ".NET" samples were native PE32+ x86-64, not managed assemblies** (14/29/45/53) — you
+   cannot practice dnSpy/ILSpy/.NET decompilation on a native exe (`sample_generators` compiled with
+   mingw, never a .NET compiler). Compiled **real Mono/.Net assemblies** (an obfuscated variant +
+   a clean "deobfuscated" reference, each with a decode routine to reverse) and deployed them to all
+   four modules; regenerated the 45 sha256 sidecar. `file` now reports `Mono/.Net assembly`.
+6. **`packed_hello.exe` / `sample_packed.exe` were byte-identical to the unpacked reference**
+   (16/28/43/52) — the packing step never ran (no UPX at generation). **UPX-packed** the samples
+   from their unpacked source; packed entropy is now 7.00 vs 4.70 unpacked, and `UPX0` sections are
+   present — a genuine packed≠unpacked pair to unpack.
+
 ## Known limitations (documented, not defects)
 
 - **Memory images** (02/20/47) are triage stubs, not crash dumps — see the in-module note.
 - **59-browser `History.sqlite`** is a placeholder — regenerate a real benign DB on the VM.
-- **LAB-WINDOWS** modules (FLARE-VM RE) were **not** exercised here — they need a Windows VM;
-  their PE/shellcode artifacts are validated structurally (`file`/magic) only.
+- **55-doc-detonation `beacon_test.hta`** is a benign text stub (no live ActiveX/WScript).
+- **Native PE samples share identical bytes** across several Windows modules (deterministic minimal
+  PE) — functional for structural/packing labs, but per-module-unique binaries would be richer
+  (loop backlog).
+- Full **dynamic** RE (Ghidra/x64dbg/dnSpy/WinDbg execution) still requires a real FLARE-VM; this
+  pass validates the artifacts are the correct type + content, not their runtime behaviour.
 
 ## Reproduce
 
