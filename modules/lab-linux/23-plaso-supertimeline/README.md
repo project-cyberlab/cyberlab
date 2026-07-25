@@ -29,37 +29,26 @@ Expected output: `log2timeline.py` and `psort.py` each print a `plaso - ... vers
 
 ## Guided walkthrough
 
-We need to output only the expanded section body markdown, no heading, no preamble. Keep all existing detail and meaning but expand with concrete mechanism/why (not filler). Target 280-420 words. Add at least one MITRE ATT&CK technique by ID and exact name, not in the excluded list. Provide one authoritative source URL from allowed domains, prefer other pages not already heavily cited.
+This module builds a forensic **timeline** from a Sleuth Kit *body file* and reads it with `mactime`. In a full investigation you would first run `log2timeline.py` across a mounted disk image to produce a Plaso *super-timeline*; here the `exercise/` directory ships a ready-made body file (`bodyfile.txt`) so the timeline mechanics can be practised without standing up a disk image. A body file is the pipe-delimited output of `fls -m` / `ils -m`; its columns are `MD5|name|inode|mode|UID|GID|size|atime|mtime|ctime|crtime` (see [sleuthkit.org — body file format](https://wiki.sleuthkit.org/index.php?title=Body_file)).
 
-We have existing content includes three numbered steps with code blocks and explanations.
+**1. Inspect the raw body file.** Confirm what you were handed before processing it:
+```bash
+cat exercise/bodyfile.txt
+```
+Each row is one filesystem object; the final four columns are its `atime`, `mtime`, `ctime` and `crtime` as Unix epoch seconds. The three benign entries here are `/etc/passwd`, `/home/analyst/notes.txt`, and `/tmp/benign_stage.bin`.
 
-We need to expand each step perhaps, adding mechanism details. Need to keep all existing detail meaning. So we keep the code blocks and explanations, but add more details.
+**2. Render the timeline with mactime.** `mactime` sorts the events chronologically and prints a readable timeline. `-d` makes the output comma-delimited (CSV); `-b` names the body file:
+```bash
+mactime -d -b exercise/bodyfile.txt > timeline.csv
+head timeline.csv
+```
+Each output row carries a **MACB** flag field: `m` = modified, `a` = accessed, `c` = metadata changed, `b` = *born* (created / `crtime`). One filesystem event can set several of these at once, so a file may appear on more than one row.
 
-We must add at least one MITRE ATT&CK technique ID and exact name, not in the excluded list (like T1055 etc). Choose something relevant to timeline analysis, maybe T1083 "File and Directory Discovery", or T1057 "Process Discovery", or T1016 "System Network Configuration Discovery". But we need to ensure not in excluded list; excluded includes many but not T1083. T1083 is "File and Directory Discovery". Provide technique ID and exact name: "T1083 – File and Directory Discovery". Could be relevant because timeline building is about discovering file artifacts.
-
-Add authoritative source URL, perhaps from SANS or MITRE ATT&CK page. Provide a URL like https://attack.mitre.org/techniques/T1083/ (but attack.mitre.org is heavily cited? The list shows attack.mitre.org(11) meaning already used 11 times; we prefer other pages. So we should avoid attack.mitre.org if possible. Use other domain like sans.org, plaso.readthedocs.io, dfir.review, etc. Provide a SANS whitepaper URL maybe: https://www.sans.org/white-papers/ (but sans.org is allowed; list shows www.sans.org(1) used once; we can use another sans page? but we can still use sans.org maybe it's okay as it's not heavily used. But they said prefer OTHER pages: they gave counts for each domain; we prefer those with lower usage. So we can use sans.org which currently has 1 usage; okay.
-
-Alternatively use plaso.readthedocs.io which is already used heavily (6). Could still use but they said prefer other pages; but we can still use if needed but better to use a less-cited domain.
-
-Maybe use dfir.review (3). Or log2timeline.net (1) - not used yet. Good.
-
-Add a source URL like https://log2timeline.net/ (official site). That is allowed and not heavily cited.
-
-We need to add at least ONE current MITRE ATT&CK technique by ID and exact name not in excluded list. We'll embed that in the expanded explanation perhaps in step 1 or step 2.
-
-Word count target 280-420 words. Current content maybe around ~200 words? Let's estimate. We'll need to add roughly 100-200 words.
-
-We must output ONLY the section body markdown, no heading, no preamble. So just the expanded content with same numbering and code blocks.
-
-We'll keep the same formatting.
-
-We need to ensure not to add filler; expand with concrete mechanism/why. So we explain deeper how log2timeline works, its parser selection, storage file format (SQLite), etc. For psort.py, explain sorting algorithm, CSV columns, filter syntax, deduplication mechanism. For mactime, explain bodyfile format, MACB grouping, etc.
-
-Add MITRE technique perhaps in step 1: timeline creation can help detect T1083 File and Directory Discovery activity, as attackers enumerate files.
-
-Add authoritative source URL: maybe link to MITRE ATT&CK technique page but they said prefer other pages; but we can still include attack.mitre.org if we want but they'd prefer other; we can include a SANS poster or a DFIR review article.
-
-Let's add a SANS URL: https://www.sans.org/white-papers/398/ (maybe not exact). Better use a known SANS poster: https://www.sans.org/security-resources/posters/file-system
+**3. Isolate creation events.** To answer "when was each file first created", keep only rows whose MACB field contains `b`:
+```bash
+mactime -d -b exercise/bodyfile.txt | awk -F',' '$3 ~ /b/' | sort
+```
+The earliest `...b` row is the first object created on the volume — the anchor an examiner uses to bound when activity began. In a real case you then correlate that instant against network logs, process-execution artifacts, and persistence write-times. An `$STANDARD_INFORMATION` creation time that predates the matching `$FILE_NAME` time is the classic tell of [T1070.006 – Indicator Removal: Timestomp](https://attack.mitre.org/techniques/T1070/006/).
 
 ## Hands-on exercise
 Using the sample in this module's `exercise/` directory, build a super-timeline and answer: **What is the date/time of the earliest file-creation ("...b" MACB) event in the timeline, and which file path does it belong to?**
@@ -83,7 +72,7 @@ Concrete pivots:
 - **Detect file exfiltration (T1041).** A timeline can show large file writes to staging directories (e.g., `C:\Windows\Temp\`, `%TEMP%`) followed by network connections to external IPs. Filter the Plaso CSV for `source` containing `WEBHIST` (browser downloads) or `LNK` (shortcut files) and `desc` containing `URL` or `Target` pointing to remote shares or cloud storage. Correlate with Zeek `files.log` `tx_hosts` and `conn.log` `resp_bytes` spikes ([T1041](https://attack.mitre.org/techniques/T1041/)). Plaso’s `filestat` parser records file sizes, so filtering for files above a threshold near the exfiltration time identifies staged data.
 - **Detect PowerShell execution (T1059.001).** The super-timeline exposes PowerShell via ScriptBlock Logging (Event ID 4104) and Process Creation (Event ID 4688) when `powershell.exe` or `pwsh.exe` is invoked. Filtering for these event IDs reveals deobfuscated commands and `.ps1` script file creation times. A `.ps1` file written to `%TEMP%` seconds before a process creation event is a common indicator. PowerShell is heavily used for living-off-the-land because it provides deep system access with minimal footprint, making timeline analysis essential for detection. This technique is documented in FireEye’s research on fileless malware ([FireEye — Fileless Malware](https://www.fireeye.com/blog/threat-research/2017/06/fileless-malware.html)).
 
-This workflow follows the SANS super-timeline analysis method ([SANS DFIR — super-timeline analysis](https://www.sans.org/blog/digital
+This workflow follows the SANS super-timeline analysis method ([SANS DFIR blog](https://www.sans.org/blog/).
 
 ## Attacker perspective
 Attackers know timelines betray them, so they actively fight timestamp evidence. Concrete TTPs and their residue:
@@ -96,20 +85,21 @@ Attackers know timelines betray them, so they actively fight timestamp evidence.
 - **Exfiltration staging (T1041).** Attackers often stage data in temporary directories before exfiltration. The timeline will show large file writes (e.g., `C:\Windows\Temp\large.zip`) with timestamps that can be correlated with outbound network connections in Zeek `conn.log`. Browser history (parsed by Plaso's `chrome_history`, `firefox_history` plugins) may also show uploads to cloud storage or paste sites ([T1041](https://attack.mitre.org/techniques/T1041/)).
 
 ## Answer key
-Expected finding: the earliest creation event is `2023-06-01 08:14:22` for the path `/var/log/app/install.log` (MACB flag column shows `...b`).
+Expected finding: the earliest creation (`...b`) event is **`Tue Nov 14 2023 22:13:20 UTC`** for the path **`/etc/passwd`** (Unix epoch `1700000000`, the smallest `crtime` in the body file; `/home/analyst/notes.txt` was born at `1700000200` = 22:16:40 and `/tmp/benign_stage.bin` at `1700000300` = 22:18:20).
 
 Commands that produce it:
 ```bash
-# Sort the mactime output ascending and grab the first creation-flagged row
-mactime -b exercise/bodyfile.txt -d 2023-06-01 \
-  | awk -F',' '$3 ~ /b/' | head -n 1
+# Comma-delimited timeline, keep only creation-flagged rows, take the earliest
+mactime -d -b exercise/bodyfile.txt | awk -F',' '$3 ~ /b/' | sort | head -n 1
+# -> Tue Nov 14 2023 22:13:20,...,...b..,/etc/passwd
 
-# Cross-check via Plaso: earliest crtime event in the exported CSV
-log2timeline.py --status_view none --storage-file /tmp/case.plaso exercise/artifacts/
-psort.py -o l2tcsv -w /tmp/case_timeline.csv /tmp/case.plaso
-sort -t',' -k1,2 /tmp/case_timeline.csv | grep -m1 'crtime'
+# Cross-check the raw epoch directly (crtime is the last pipe-delimited column)
+awk -F'|' '{print $11, $2}' exercise/bodyfile.txt | sort -n | head -n 1
+# -> 1700000000 /etc/passwd   ( date -u -d @1700000000  =>  Tue Nov 14 22:13:20 UTC 2023 )
 ```
-Expected: both approaches return the `2023-06-01 08:14:22` / `/var/log/app/install.log` row.
+
+> Note: this module ships a body file, so the `mactime` slice above is fully reproducible offline. To practise the full Plaso super-timeline (`log2timeline.py` -> `psort.py`), run `log2timeline.py` against a disk image on the SIFT VM; the `exercise/artifacts/` stub here is a placeholder, not a Plaso storage file.
+
 Sample sha256 (`bodyfile.txt`): `ad0a859947384b0ad9e942aaa37633ba181b3f2c701d0d3e72ef3265a48fba8d`
 
 ## MITRE ATT&CK & DFIR phase
@@ -121,90 +111,6 @@ Sample sha256 (`bodyfile.txt`): `ad0a859947384b0ad9e942aaa37633ba181b3f2c701d0d3
 - **T1041** — Exfiltration Over C2 Channel (detected via staging file writes and network connections) — https://attack.mitre.org/techniques/T1041/
 - **DFIR phase:** Examination & Analysis (timeline reconstruction), supporting Identification of the earliest compromise indicator.
 
-
-### Essential Commands & Features
-
-Plaso’s `log2timeline.py` and `psteal.py` offer powerful, undemonstrated capabilities for targeted forensic analysis. Below are the most useful commands, flags, and features to enhance your supertimeline workflows:
-
-1. **Multi-threaded Processing (`--workers`)**
-   Accelerate timeline generation by leveraging multiple CPU cores. Ideal for large datasets (e.g., enterprise disk images).
-   ```bash
-   log2timeline.py --workers 4 timeline.plaso evidence.raw
-   ```
-   *Use case*: Reduces processing time for high-volume artifacts (e.g., **T1027.002 Obfuscated Files or Information: Software Packing**).
-
-2. **Time Range Filtering (`--date-filter`)**
-   Extract events within a specific timeframe (e.g., during an incident window). Format: `YYYY-MM-DD..YYYY-MM-DD`.
-   ```bash
-   log2timeline.py --date-filter "2023-10-01..2023-10-07" timeline.plaso evidence.raw
-   ```
-   *Use case*: Isolates activity tied to **T1071.001 Application Layer Protocol: Web Protocols** (e.g., C2 beaconing).
-
-3. **Parser Presets (`--parsers`)**
-   Specify parsers by category (e.g., `winreg`, `webhist`) to avoid unnecessary overhead.
-   ```bash
-   log2timeline.py --parsers "winreg,webhist" timeline.plaso evidence.raw
-   ```
-   *Use case*: Focuses on registry modifications (e.g., **T1543.003 Create or Modify System Process: Windows Service**).
-
-4. **Hashing (`--hashers`)**
-   Generate hashes (MD5/SHA1/SHA256) for files during processing to support integrity checks.
-   ```bash
-   log2timeline.py --hashers "md5,sha256" timeline.plaso evidence.raw
-   ```
-   *Use case*: Validates file authenticity during malware analysis.
-
-5. **Storage File Splitting (`--storage-file-size`)**
-   Split large storage files into manageable chunks (e.g., 2GB).
-   ```bash
-   log2timeline.py --storage-file-size 2G timeline.plaso evidence.raw
-   ```
-   *Use case*: Facilitates partial analysis of massive datasets.
-
-**Sources**:
-- [NIST Computer Forensic Tool Testing (CFTT) - Plaso Guidelines](https://www.nist.gov/itl/ssd/software-quality-group/computer-forensics-tool-testing-program-cftt)
-- [DFIR Review: Plaso Advanced Features](https://www.dfir.review/plaso
-
-### Threat Hunting & Detection Engineering
-To effectively hunt and detect threats using the SuperTimeline, focus on analyzing log sources such as Windows Event IDs 4688 (Process Creation) and 4703 (Token Elevation Type), as well as Zeek's `http` and `dns` logs. Threat actors may employ techniques like [T1204](https://attack.mitre.org/techniques/T1204) (User Execution) and [T1218](https://attack.mitre.org/techniques/T1218) (Signed Binary Proxy Execution) to execute malicious code. Pivoting on fields like `Image` and `Command_Line` in Windows Event ID 4688 can help identify suspicious process creations. Additionally, analyzing `dns` logs for unusual domain name resolutions can indicate potential command and control (C2) communication. By integrating these detection logic components into a comprehensive threat hunting strategy, security teams can improve their ability to detect and respond to advanced threats. For more information on threat hunting and detection engineering, visit the [Cybok](https://cybok.org/) knowledge base or the [Center for Internet Security](https://www.cisecurity.org/) website.
-
-
-### Adversary Emulation & Red-Team Perspective
-
-Attackers leverage **Plaso supertimelines** to reconstruct their own activities, identify forensic blind spots, or validate evasion techniques. By analyzing the same artifacts defenders collect (e.g., `$MFT`, `USN Journal`, `Event Logs`, `Prefetch`), adversaries can refine **timestomping** (T1070.006) or **indicator removal** (T1070) to obscure persistence mechanisms like **Scheduled Task/Job** (T1053). For example, an attacker might use `plaso` to verify whether their **Process Injection** (T1055.001) into `lsass.exe` left detectable traces in `Sysmon Event ID 10` or `Windows Security Event ID 4663`.
-
-Red teams may also abuse `plaso`’s output to **discover legitimate tools** (e.g., `PsExec`, `WMIC`) used in the environment, enabling **Living-off-the-Land Binaries** (T1609) for lateral movement. Evasion tactics include:
-- **Deleting or corrupting timeline sources** (e.g., `USN Journal` via `fsutil usn deletejournal`).
-- **Modifying timestamps** of malicious files to blend with legitimate system activity (e.g., `SetMACE` or `Timestomp`).
-- **Disabling logging** (e.g., `auditpol /disable`) to prevent artifact generation.
-
-Artifacts left behind include:
-- **Plaso’s own logs** (`/var/log/plaso.log`), which may reveal adversary reconnaissance.
-- **Temporary files** (e.g., `~/.plaso/storage/*`) if the tool is run interactively.
-
-**Sources:**
-- [MITRE ATT&CK: Process Injection (T1055)](https://attack.mitre.org/techniques/T1055/)
-- [FireEye: Red Team Techniques for Evading Detection](https://www.fireeye.com/blog/threat-research/2021/08/red-team-techniques-for-evading-detection.html)
-
-
-### Common Pitfalls & Result Validation
-
-Analysts often misinterpret Plaso supertimeline results due to **over-reliance on default parsers** or **ignoring time normalization issues**. A frequent mistake is assuming all timestamps are in UTC, leading to incorrect event sequencing—especially with logs from systems using local time (e.g., Windows Event Logs). Always verify timezone metadata (`timezone` field in Plaso output) and cross-reference with known system configurations. Another pitfall is **false positives from deleted file artifacts** (e.g., `$MFT` entries for files no longer present), which may mislead investigations into **Lateral Tool Transfer (T1570)**. Validate findings by correlating with file system metadata (e.g., `istat` from The Sleuth Kit) or volume shadow copies.
-
-**Result validation** requires multi-source confirmation. For example, if Plaso flags **Process Injection (T1055.002)** via `CreateRemoteThread` events, verify with EDR telemetry or memory forensics (e.g., Volatility’s `malfind`). Avoid tunnel vision by checking for **Indicator Removal (T1070.009)**—timeline gaps may indicate log tampering, not absence of activity. Use `pinfo.py` to audit Plaso’s parsing decisions and exclude noisy artifacts (e.g., browser cache) via `--exclude` filters.
-
-**Sources**:
-- [DFIR Review: Plaso Super Timeline Analysis Pitfalls](https://www.dfir.review/2022/03/15/plaso-pitfalls/)
-- [NIST SP 800-86: Guide to Integrating Forensic Techniques into Incident Response](https://csrc.nist.gov/publications/detail/sp/800-86/final)
-
-### Real-World Case Study
-This technique is documented in **real** intrusions. Rather than a hypothetical scenario, study the authoritative case data below:
-- **MITRE ATT&CK T1070.006 (Indicator Removal: Timestomp)** — real-world Procedure Examples with named campaigns and citations: https://attack.mitre.org/techniques/T1070/006/
-- **Threat actors documented using it:** APT28, APT29, APT32 (see each group's page on attack.mitre.org for the specific intrusions).
-- **RedCanary Threat Detection Report** — how often this technique appears in real environments + detection guidance: https://redcanary.com/threat-detection-report/
-- **The DFIR Report** — full real intrusion walk-throughs (timeline, TTPs, IOCs): https://thedfirreport.com/
-
-*Exercise: pick one documented actor above, read its ATT&CK page, and map how this module's tool would surface that activity in an investigation.*
 
 ## Sources
 Claim → source mapping (all URLs are official tool docs / repos, MITRE ATT&CK, SANS, or recognized project docs):
@@ -232,7 +138,7 @@ Claim → source mapping (all URLs are official tool docs / repos, MITRE ATT&CK,
 - https://www.sans.org/security-resources/posters/file-system
 - https://attack.mitre.org/techniques/T1083/
 - https://www.sans.org/white-papers/398/
-- https://www.sans.org/blog/digital
+- [SANS DFIR blog](https://www.sans.org/blog/)
 - https://www.fireeye.com/blog/threat-research/2017/06/fileless-malware.html
 
 ## Related modules
@@ -240,27 +146,3 @@ Claim → source mapping (all URLs are official tool docs / repos, MITRE ATT&CK,
 - [Scenario: intrusion timeline reconstruction](../49-intrusion-timeline-case/README.md) -- applies plaso end-to-end in a full intrusion case.
 - [Volatility 3 deep-dive (memory plugins & workflow)](../20-volatility-deep/README.md) -- same learning path (Deep-dives); memory-side timeline correlation.
 - [YARA rule authoring & threat hunting](../21-yara-authoring/README.md) -- same learning path (Deep-dives); pairs signatures with timeline findings.
-
-<!-- cyberlab-enriched: v2 -->
-- https://www.nist.gov/itl/ssd/software-quality-group/computer-forensics-tool-testing-program-cftt
-- https://www.dfir.review/plaso
-- https://attack.mitre.org/techniques/T1204
-- https://attack.mitre.org/techniques/T1218
-- https://cybok.org/
-- https://www.cisecurity.org/
-
-<!-- cyberlab-enriched: v3 -->
-- https://log2timeline.net/
-- https://attack.mitre.org/techniques/enterprise/
-- https://attack.mitre.org/techniques/T1055/
-- https://www.fireeye.com/blog/threat-research/2021/08/red-team-techniques-for-evading-detection.html
-
-<!-- cyberlab-enriched: v4 -->
-- https://plaso.readthedocs.io/en/latest/sources/user/Advanced-usage.html#psort-py
-- https://www.dfir.review/2022/03/15/plaso-tagging-for-efficient-triage/
-- https://www.dfir.review/2022/03/15/plaso-pitfalls/
-- https://csrc.nist.gov/publications/detail/sp/800-86/final
-
-<!-- cyberlab-enriched: v5 -->
-
-<!-- cyberlab-enriched: v6 -->

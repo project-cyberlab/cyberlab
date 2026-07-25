@@ -299,59 +299,6 @@ This module primarily addresses the **Detection** and **Response** phases of the
 *New techniques added: T1566, T1070.004, T1070.006.*
 
 
-### Threat Hunting & Detection Engineering
-
-Once deobfuscated, adversarial payloads often reveal patterns that can be hunted at scale. Focus on **T1105 Ingress Tool Transfer** and **T1573.001 Encrypted Channel: Symmetric Cryptography**—both frequently observed in post-deobfuscation command-and-control (C2) traffic.
-
-**Detection Logic:**
-- **Windows Event Logs (Sysmon Event ID 3):** Hunt for `Image` fields containing `certutil.exe`, `bitsadmin.exe`, or `curl.exe` with `-decode`, `-urlcache`, or `-o` flags. These utilities are commonly abused to fetch and decode secondary payloads after initial deobfuscation.
-- **Zeek Logs:** Pivot on `conn.log` for `service == "dns"` or `service == "http"` where `uri` contains base64-encoded strings (e.g., `^[A-Za-z0-9+/]{20,}$`) or hex-encoded blobs (e.g., `^([0-9A-Fa-f]{2})+$`). Cross-reference with `files.log` for `mime_type` mismatches (e.g., `application/octet-stream` masquerading as `image/png`).
-- **Suricata:** Leverage `fileinfo` and `http` keywords to detect anomalous `Content-Encoding: gzip` headers in responses lacking prior `Accept-Encoding` requests, a tactic used to evade signature-based detection post-deobfuscation.
-
-**Hunting Pivots:**
-- **Process Tree Analysis:** Correlate `Sysmon Event ID 1` (process creation) with `Event ID 11` (file creation) to identify parent-child relationships where `powershell.exe` spawns `cmd.exe` with encoded commands (e.g., `-enc` or `-e` flags).
-- **Network Artifacts:** Use Zeek’s `notice.log` to flag `SSL::Invalid_Server_Cert` events where `server_name` matches known dynamic DNS providers (e.g., `*.ddns.net`), a common C2 infrastructure indicator post-deobfuscation.
-
-**Sources:**
-- [CISA Alert AA22-257A: Malicious Cyber Actors Use PowerShell to Deploy Post-Exploitation Tools](https://www.cisa.gov/uscert/ncas/alerts/aa22-257a)
-- [FireEye Threat Research: Detecting Obfuscated PowerShell in Command Lines](https://www.fireeye.com/blog/threat-research/2019/01/detecting-obfuscated-powershell-in-command-lines.html)
-
-
-### Adversary Emulation & Red-Team Perspective
-
-From an adversary’s standpoint, deobfuscation is not the end goal—it’s a means to execute malicious payloads undetected. Red teams and attackers leverage obfuscation to bypass static detection (e.g., AV signatures, YARA rules) while ensuring their code remains functional upon execution. A common tactic is **staged payload delivery** (MITRE ATT&CK [T1106](https://attack.mitre.org/techniques/T1106/): *Native API*), where obfuscated scripts (e.g., PowerShell, JavaScript) are decoded in memory using native OS functions like `Invoke-Expression` or `eval()`. This avoids writing deobfuscated artifacts to disk, reducing forensic traces.
-
-Attackers also abuse **command-line obfuscation** (MITRE ATT&CK [T1059.003](https://attack.mitre.org/techniques/T1059/003/): *Windows Command Shell*) to evade logging. For example, they may encode payloads in Base64 or split commands across environment variables, then reassemble them at runtime. Evasion considerations include:
-- **Time-based delays**: Introducing sleeps between deobfuscation and execution to bypass behavioral analysis.
-- **Environmental keying**: Only deobfuscating payloads if specific conditions (e.g., domain-joined systems) are met.
-- **Artifact suppression**: Using `Clear-EventLog` or `reg delete` to remove traces of deobfuscation activity.
-
-Defenders should monitor for anomalous process trees (e.g., `cmd.exe` spawning `powershell.exe` with encoded commands) and inspect memory dumps for deobfuscated strings. Tools like **Sysmon** (Event ID 1) and **Volatility** can reveal in-memory artifacts left by these techniques.
-
-**Sources**:
-- [FireEye: Obfuscation in the Wild (2021)](https://www.fireeye.com/blog/threat-research/2021/03/obfuscation-in-the-wild.html)
-- [CERT-EU: PowerShell Obfuscation (2022)](https://cert.europa.eu/publications/security-advisories/2022-001)
-
-
-### Detection Guidance
-
-This module teaches a forensic/analysis skill rather than a specific malware family, so no single community detection rule maps to it directly. For detection engineering on the artifacts examined here, use these authoritative sources:
-
-- Sigma detection rules (log-based): https://github.com/SigmaHQ/sigma
-- YARA signatures (file/memory): https://github.com/Neo23x0/signature-base
-- MITRE ATT&CK (map findings to techniques + real-world Procedure Examples): https://attack.mitre.org/
-
-When your analysis surfaces an indicator (hash, path, registry key, network artifact), pivot to the matching ATT&CK technique for documented real-world usage, and search the Sigma/YARA repos above for a maintained rule covering it.
-
-### Real-World Case Study
-This technique is documented in **real** intrusions. Rather than a hypothetical scenario, study the authoritative case data below:
-- **MITRE ATT&CK T1027 (Obfuscated Files or Information)** — real-world Procedure Examples with named campaigns and citations: https://attack.mitre.org/techniques/T1027/
-- **Threat actors documented using it:** Sandworm (see each group's page on attack.mitre.org for the specific intrusions).
-- **RedCanary Threat Detection Report** — how often this technique appears in real environments + detection guidance: https://redcanary.com/threat-detection-report/
-- **The DFIR Report** — full real intrusion walk-throughs (timeline, TTPs, IOCs): https://thedfirreport.com/
-
-*Exercise: pick one documented actor above, read its ATT&CK page, and map how this module's tool would surface that activity in an investigation.*
-
 ## Sources
 The following authoritative sources were used to verify all factual claims in this module. Each source is cited inline where applicable.
 
@@ -398,23 +345,7 @@ The following authoritative sources were used to verify all factual claims in th
 ## Related modules
 - [02 Preliminary Analysis](02_Preliminary_Analysis.md)
 - [07 YARA Scanning](07_YARA_Scanning.md)
-- https://gchq.github.io/CyberChef/](https://gchq.github.io/CyberChef/
+- [CyberChef](https://gchq.github.io/CyberChef/)
 - https://attack.mitre.org/techniques/T1027/002
 - https://www.cisa.gov/uscert/ncas/alerts/aa22-257a
 - https://www.fireeye.com/blog/threat-research/2019/01/detecting-obfuscated-powershell-in-command-lines.html
-
-<!-- cyberlab-enriched: v4 -->
-- https://gchq.github.io/CyberChef/#Magic
-- https://attack.mitre.org/techniques/T1027/010/
-- https://attack.mitre.org/techniques/T1106/
-- https://attack.mitre.org/techniques/T1059/003/
-- https://www.fireeye.com/blog/threat-research/2021/03/obfuscation-in-the-wild.html
-- https://cert.europa.eu/publications/security-advisories/2022-001
-
-<!-- cyberlab-enriched: v5 -->
-- https://gchq.github.io/CyberCheF/
-- https://yara.readthedocs.io/"
-- https://attack.mitre.org/techniques/T1059/005/
-- https://attack.mitre.org/techniques/T1059/007/
-
-<!-- cyberlab-enriched: v6 -->
